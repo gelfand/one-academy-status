@@ -19,6 +19,8 @@ for (const code of LANGUAGES) {
 let status = null
 /** What this device's own look at the site says: 'pending', 'up' or 'down'. */
 let probe = 'pending'
+/** Whether the check's data has answered or failed: until then the page says only that it is looking, so its words do not change twice. */
+let settled = false
 let clock = null // GitHub's time at the last answer, and this page's own stopwatch then
 
 function draw() {
@@ -68,7 +70,7 @@ async function load() {
   // Both at once; the page is drawn again when each answers.
   void look().then((answer) => {
     probe = answer
-    draw()
+    if (settled) draw()
   })
   try {
     const response = await fetch(`./status.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
@@ -80,9 +82,11 @@ async function load() {
   } catch {
     // The last answer stays, and its age keeps growing until the page stops trusting it.
   }
+  settled = true
   draw()
 }
 
+draw()
 await load()
 setInterval(() => (document.hidden ? undefined : load()), 60_000)
 document.addEventListener('visibilitychange', () => (document.hidden ? undefined : load()))
