@@ -18,7 +18,8 @@ const WORDS = {
     failed: 'Не удалось загрузить данные проверки. Это не значит, что сайт не работает: попробуйте открыть его.',
     checked: 'Последняя проверка с GitHub',
     checking: 'Проверяю…',
-    hereUp: 'Проверено сейчас с вашего устройства.',
+    hereOpen: 'Сайт открывается',
+    hereUp: 'Проверено сейчас с вашего устройства. Это быстрая проверка: полную, вместе с базой данных, делает GitHub.',
     hereDown: 'С вашего устройства сайт сейчас не открывается. Возможно, дело в вашей сети: попробуйте открыть его.',
     hereDownNote: 'С вашего устройства сайт сейчас не открывается: возможно, дело в вашей сети.',
     upSince: 'Отвечает с',
@@ -41,7 +42,8 @@ const WORDS = {
     failed: 'The check’s data could not be loaded. That does not mean the site is down: try opening it.',
     checked: 'Last check from GitHub',
     checking: 'Checking…',
-    hereUp: 'Checked just now from your device.',
+    hereOpen: 'The site opens',
+    hereUp: 'Checked just now from your device. This is a quick check: the full one, database included, is GitHub’s.',
     hereDown: 'The site does not open from your device right now. It may be your network: try opening it.',
     hereDownNote: 'From your device the site does not open right now: it may be your network.',
     upSince: 'Responding since',
@@ -84,10 +86,14 @@ export function ago(ms, lang) {
   return say.format(-Math.floor(minutes / 1440), 'day')
 }
 
-/** What the page's own look at the site says (`probe`: 'up', 'down', or 'pending' while it looks), when nothing fresher does. */
+/**
+ * What the page's own look at the site says (`probe`: 'up', 'down', or 'pending' while it looks), when nothing fresher
+ * does. The look loads a picture, which shows that the site answers, not that its database does: so it says "opens",
+ * in the page's plain colours, and leaves "working" to GitHub's check, which asks the database too.
+ */
 const fromHere = (probe, t) =>
   probe === 'up'
-    ? { state: 'up', headline: t.up, detail: t.hereUp }
+    ? { state: 'open', headline: t.hereOpen, detail: t.hereUp }
     : probe === 'down'
       ? { state: 'down', headline: t.down, detail: t.hereDown }
       : probe === 'pending'

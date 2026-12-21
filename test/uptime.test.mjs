@@ -56,12 +56,14 @@ describe('the page', () => {
   it('without a fresh check, the page’s own look at the site decides, and says where it looked from', () => {
     const down = next(up, false, T(10))
     const stale = (state, probe, lang = 'ru') => view(published(state, T(0)), Date.parse(T(FRESH_MINUTES + 5)), lang, 'Asia/Bangkok', probe)
-    assert.deepEqual([stale(up, 'up').state, stale(up, 'up').detail], ['up', words('ru').hereUp])
+    // A picture loaded: the site opens. Only GitHub's check, which asks the database, may say "working".
+    assert.deepEqual([stale(up, 'up').state, stale(up, 'up').headline, stale(up, 'up').detail], ['open', words('ru').hereOpen, words('ru').hereUp])
+    assert.notEqual(words('ru').hereOpen, words('ru').up)
     assert.deepEqual([stale(up, 'down').state, stale(up, 'down').detail], ['down', words('ru').hereDown])
     assert.deepEqual([stale(up, 'pending').state, stale(up, 'pending').headline], ['unknown', words('ru').checking])
     assert.deepEqual([stale(up, null).state, stale(up, null).detail], ['unknown', words('ru').unknownWhy])
     // An old "down" is not repeated either: the look decides.
-    assert.equal(view(published(down, T(10)), Date.parse(T(45 + FRESH_MINUTES)), 'en', 'Asia/Bangkok', 'up').state, 'up')
+    assert.equal(view(published(down, T(10)), Date.parse(T(45 + FRESH_MINUTES)), 'en', 'Asia/Bangkok', 'up').state, 'open')
     // Data that cannot be read: the look still answers.
     assert.equal(view(null, Date.parse(T(0)), 'en', undefined, 'up').detail, words('en').hereUp)
     assert.equal(view({}, Date.parse(T(0)), 'en', undefined, 'down').state, 'down')
