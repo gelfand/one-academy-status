@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+    <title>Состояние сайта One Academy</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 id="title">Состояние сайта One Academy</h1>
+        <nav id="languages" aria-label="Язык">
+          <a id="lang-ru" href="?lang=ru" lang="ru" hreflang="ru" aria-label="Русский, RU">RU</a><span aria-hidden="true">/</span><a id="lang-en" href="?lang=en" lang="en" hreflang="en" aria-label="English, EN">EN</a>
+        </nav>
+      </header>
+      <section id="state" role="status">
+        <p id="headline"></p>
+        <p id="detail"></p>
+      </section>
+      <noscript>
+        <p>Чтобы увидеть состояние сайта, включите JavaScript.</p>
+        <p lang="en">Turn on JavaScript to see the site’s status.</p>
+      </noscript>
+      <p id="checked" hidden><span id="checked-label"></span>: <span id="checked-at"></span></p>
+      <p><a id="open" href="https://onechurch.academy">Открыть сайт</a></p>
+      <section id="outages" aria-labelledby="outages-title" hidden>
+        <h2 id="outages-title"></h2>
+        <p id="none"></p>
+        <ul id="list"></ul>
+      </section>
+      <p id="how"></p>
+    </main>
+  </body>
+</html>
