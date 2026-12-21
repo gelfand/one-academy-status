@@ -1,12 +1,12 @@
 # One Academy: an outside check that https://onechurch.academy answers, and the public page that says so.
 # It runs on GitHub's computers, not on the one that serves the site. GitHub runs schedules at most every 5 minutes and
-# may start them late or skip some when it is busy, most of all at the start of an hour, so this one starts at :02.
+# may start them late or skip some when it is busy, most of all at the start of an hour, and a new schedule can take hours to begin.
 # Secrets (repository settings): TG_TOKEN and TG_CHAT, for one message when the site stops answering and one when it is
 # back. Without them the page still works and nothing is sent.
 name: uptime
 on:
   schedule:
-    - cron: '2/5 * * * *' # minutes 2, 7, 12 … 57, in the form GitHub's own documentation uses
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       test_message:
