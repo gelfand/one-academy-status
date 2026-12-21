@@ -53,6 +53,28 @@ describe('the page', () => {
       assert.equal(view(bad, Date.parse(T(0)), 'ru').state, 'unknown')
     }
   })
+  it('without a fresh check, the page’s own look at the site decides, and says where it looked from', () => {
+    const down = next(up, false, T(10))
+    const stale = (state, probe, lang = 'ru') => view(published(state, T(0)), Date.parse(T(FRESH_MINUTES + 5)), lang, 'Asia/Bangkok', probe)
+    assert.deepEqual([stale(up, 'up').state, stale(up, 'up').detail], ['up', words('ru').hereUp])
+    assert.deepEqual([stale(up, 'down').state, stale(up, 'down').detail], ['down', words('ru').hereDown])
+    assert.deepEqual([stale(up, 'pending').state, stale(up, 'pending').headline], ['unknown', words('ru').checking])
+    assert.deepEqual([stale(up, null).state, stale(up, null).detail], ['unknown', words('ru').unknownWhy])
+    // An old "down" is not repeated either: the look decides.
+    assert.equal(view(published(down, T(10)), Date.parse(T(45 + FRESH_MINUTES)), 'en', 'Asia/Bangkok', 'up').state, 'up')
+    // Data that cannot be read: the look still answers.
+    assert.equal(view(null, Date.parse(T(0)), 'en', undefined, 'up').detail, words('en').hereUp)
+    assert.equal(view({}, Date.parse(T(0)), 'en', undefined, 'down').state, 'down')
+  })
+  it('a fresh check from GitHub decides whatever this device sees, with a note when the two differ', () => {
+    const down = next(up, false, T(10))
+    assert.equal(view(published(down, T(10)), Date.parse(T(12)), 'ru', 'Asia/Bangkok', 'up').state, 'down')
+    assert.equal(view(published(down, T(10)), Date.parse(T(12)), 'ru', 'Asia/Bangkok', 'up').note, null)
+    const mixed = view(published(up, T(0)), Date.parse(T(2)), 'ru', 'Asia/Bangkok', 'down')
+    assert.deepEqual([mixed.state, mixed.note], ['up', words('ru').hereDownNote])
+    assert.equal(view(published(up, T(0)), Date.parse(T(2)), 'ru', 'Asia/Bangkok', 'up').note, null)
+    assert.equal(view(published(up, T(0)), Date.parse(T(2)), 'ru', 'Asia/Bangkok', 'pending').state, 'up')
+  })
   it('lists outages with their length, and one that goes on', () => {
     const down = next(next(next(up, false, T(10)), true, T(16)), false, T(60))
     const ru = show(down, 65, 66)

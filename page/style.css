@@ -31,6 +31,8 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; }
 #state[data-state='up'] #headline { color: var(--up); }
 #state[data-state='down'] #headline { color: var(--down); }
 #detail { margin-top: 8px; }
+#detail:empty { display: none; }
+#note { margin-top: 8px; color: var(--soft); }
 #outages { margin-top: 16px; }
 ul { list-style: none; padding: 0; }
 li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; padding: 12px 0; border-top: 1px solid var(--line); }

@@ -17,16 +17,19 @@ for (const code of LANGUAGES) {
 }
 
 let status = null
+/** What this device's own look at the site says: 'pending', 'up' or 'down'. */
+let probe = 'pending'
 let clock = null // GitHub's time at the last answer, and this page's own stopwatch then
 
 function draw() {
   const now = clock ? clock.server + (performance.now() - clock.here) : Date.now()
-  const shown = view(status, now, lang)
+  const shown = view(status, now, lang, undefined, probe)
   get('state').dataset.state = shown.state
   // Written only when it changes, so a screen reader hears a new state once and not every minute.
-  for (const [id, text] of [['headline', shown.headline], ['detail', shown.detail]]) {
+  for (const [id, text] of [['headline', shown.headline], ['detail', shown.detail], ['note', shown.note ?? '']]) {
     if (get(id).textContent !== text) get(id).textContent = text
   }
+  get('note').hidden = !shown.note
   get('checked').hidden = !shown.checked
   get('checked-at').textContent = shown.checked ?? ''
   get('outages').hidden = !shown.outages
@@ -46,7 +49,27 @@ function draw() {
   )
 }
 
+/**
+ * Asks the site for a small picture, past every cache (a new address each time), and says whether it came. A picture
+ * needs no permission from the site, and its answer is only "it loaded" or "it did not".
+ */
+function look() {
+  return new Promise((resolve) => {
+    const picture = new Image()
+    const timer = setTimeout(() => resolve('down'), 10_000)
+    picture.onload = () => (clearTimeout(timer), resolve('up'))
+    picture.onerror = () => (clearTimeout(timer), resolve('down'))
+    picture.referrerPolicy = 'no-referrer'
+    picture.src = `https://onechurch.academy/icons/mark.svg?probe=${Date.now()}`
+  })
+}
+
 async function load() {
+  // Both at once; the page is drawn again when each answers.
+  void look().then((answer) => {
+    probe = answer
+    draw()
+  })
   try {
     const response = await fetch(`./status.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
     if (!response.ok) throw new Error(String(response.status))

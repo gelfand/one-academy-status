@@ -16,7 +16,11 @@ const WORDS = {
     unknown: 'Сейчас неизвестно',
     unknownWhy: 'Свежей проверки нет. Это не значит, что сайт не работает: попробуйте открыть его.',
     failed: 'Не удалось загрузить данные проверки. Это не значит, что сайт не работает: попробуйте открыть его.',
-    checked: 'Последняя проверка',
+    checked: 'Последняя проверка с GitHub',
+    checking: 'Проверяю…',
+    hereUp: 'Проверено сейчас с вашего устройства.',
+    hereDown: 'С вашего устройства сайт сейчас не открывается. Возможно, дело в вашей сети: попробуйте открыть его.',
+    hereDownNote: 'С вашего устройства сайт сейчас не открывается: возможно, дело в вашей сети.',
     upSince: 'Отвечает с',
     always: 'Отвечает с начала проверок',
     downSince: 'Не отвечает с',
@@ -25,7 +29,7 @@ const WORDS = {
     ongoing: 'продолжается',
     about: 'примерно',
     open: 'Открыть сайт',
-    how: 'Сайт проверяют снаружи компьютеры GitHub: раз в 5 минут, а когда они заняты — реже. Поэтому время перебоев приблизительное, а совсем короткий перебой проверка может не заметить. Время показано по вашему устройству.',
+    how: 'Сайт проверяют снаружи компьютеры GitHub: раз в 5 минут, а когда они заняты — реже. Поэтому время перебоев приблизительное, а совсем короткий перебой проверка может не заметить. Когда вы открываете эту страницу, она ещё и сама проверяет сайт с вашего устройства. Время показано по вашему устройству.',
     language: 'Язык',
   },
   en: {
@@ -35,7 +39,11 @@ const WORDS = {
     unknown: 'Unknown right now',
     unknownWhy: 'There is no recent check. That does not mean the site is down: try opening it.',
     failed: 'The check’s data could not be loaded. That does not mean the site is down: try opening it.',
-    checked: 'Last check',
+    checked: 'Last check from GitHub',
+    checking: 'Checking…',
+    hereUp: 'Checked just now from your device.',
+    hereDown: 'The site does not open from your device right now. It may be your network: try opening it.',
+    hereDownNote: 'From your device the site does not open right now: it may be your network.',
     upSince: 'Responding since',
     always: 'Responding since the checks began',
     downSince: 'Not responding since',
@@ -44,7 +52,7 @@ const WORDS = {
     ongoing: 'ongoing',
     about: 'about',
     open: 'Open the site',
-    how: 'GitHub’s computers check the site from outside: every 5 minutes, or less often when they are busy. So the times of outages are approximate, and a very short one may go unnoticed. Times are shown in your device’s time zone.',
+    how: 'GitHub’s computers check the site from outside: every 5 minutes, or less often when they are busy. So the times of outages are approximate, and a very short one may go unnoticed. When you open this page, it also checks the site from your device. Times are shown in your device’s time zone.',
     language: 'Language',
   },
 }
@@ -76,22 +84,38 @@ export function ago(ms, lang) {
   return say.format(-Math.floor(minutes / 1440), 'day')
 }
 
-/** Everything the page shows. `now` is GitHub's clock (the answer's Date header), so a wrong clock here changes nothing. */
-export function view(status, now, lang, timeZone) {
+/** What the page's own look at the site says (`probe`: 'up', 'down', or 'pending' while it looks), when nothing fresher does. */
+const fromHere = (probe, t) =>
+  probe === 'up'
+    ? { state: 'up', headline: t.up, detail: t.hereUp }
+    : probe === 'down'
+      ? { state: 'down', headline: t.down, detail: t.hereDown }
+      : probe === 'pending'
+        ? { state: 'unknown', headline: t.checking, detail: '' }
+        : null
+
+/**
+ * Everything the page shows. `now` is GitHub's clock (the answer's Date header), so a wrong clock here changes nothing.
+ * A fresh check from GitHub decides, as it also asks the site's database. Without one, the page's own look at the site
+ * from the visitor's device (`probe`) decides, so the page never repeats an old answer and is not left without one.
+ */
+export function view(status, now, lang, timeZone, probe = null) {
   const t = WORDS[lang]
   const day = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
   const moment = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone })
   const good = status && typeof status.up === 'boolean' && [status.checkedAt, status.since, status.started].every(isTime) && Array.isArray(status.outages)
-  if (!good) return { state: 'unknown', headline: t.unknown, detail: t.failed, checked: null, outages: null }
+  if (!good) return { ...(fromHere(probe, t) ?? { state: 'unknown', headline: t.unknown, detail: t.failed }), note: null, checked: null, outages: null }
   const age = now - Date.parse(status.checkedAt)
   const checked = `${ago(age, lang)} (${moment.format(new Date(status.checkedAt))})`
   const fresh = age <= FRESH_MINUTES * MINUTE
-  const state = !fresh ? 'unknown' : status.up ? 'up' : 'down'
   const since = moment.format(new Date(status.since))
+  const top = fresh
+    ? { state: status.up ? 'up' : 'down', headline: status.up ? t.up : t.down, detail: status.up && status.since === status.started ? t.always : `${status.up ? t.upSince : t.downSince} ${since}` }
+    : (fromHere(probe, t) ?? { state: 'unknown', headline: t.unknown, detail: t.unknownWhy })
   return {
-    state,
-    headline: t[state],
-    detail: state === 'unknown' ? t.unknownWhy : status.up && status.since === status.started ? t.always : `${status.up ? t.upSince : t.downSince} ${since}`,
+    ...top,
+    // GitHub reached the site a moment ago and this device does not: most likely the visitor's own network.
+    note: fresh && status.up && probe === 'down' ? t.hereDownNote : null,
     checked,
     none: t.none(day.format(new Date(status.started))),
     outages: status.outages
